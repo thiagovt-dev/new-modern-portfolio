@@ -1,14 +1,21 @@
 import ScrollyCanvas from "@/components/ScrollyCanvas";
-import Overlay from "@/components/Overlay";
 import Projects from "@/components/Projects";
+import WhatIDo from "@/components/WhatIDo";
+import Arsenal from "@/components/Arsenal";
+import AboutMe from "@/components/AboutMe";
+import Experience from "@/components/Experience";
+import FooterCTA from "@/components/FooterCTA";
 
 export default function Home() {
   return (
-    <ScrollyCanvas>
-      <section className="relative h-[500vh] w-full">
-        <Overlay />
-      </section>
+    <main className="bg-[#121212] min-h-screen">
+      <ScrollyCanvas />
       <Projects />
-    </ScrollyCanvas>
+      <WhatIDo />
+      <Arsenal />
+      <AboutMe />
+      <Experience />
+      <FooterCTA />
+    </main>
   );
 }

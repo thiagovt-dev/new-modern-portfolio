@@ -1,56 +1,49 @@
-"use client";
-
-import { motion } from "framer-motion";
-import NanoBanana from "./NanoBanana";
+import Image from "next/image";
+import { ArrowUpRight } from "lucide-react";
 
 export default function Projects() {
   const projects = [
-    { title: "Ethereal", category: "WebGL" },
-    { title: "Neuromorph", category: "Interface" },
-    { title: "Chronos", category: "Experience" },
-    { title: "Lumina", category: "E-Commerce" },
+    { id: 1, title: "SOS Mulher Segura", category: "Public Safety Platform", image: "/projects/sos-mulher/sos-mob-1.jpeg" },
+    { id: 2, title: "Licita Aí", category: "Public Bidding Panel", image: "/projects/licita-ai/licita-ai-1.png" },
+    { id: 3, title: "Feira Agro", category: "Mobile Marketplace", image: "/projects/feira-agro/Screenshot_1757438092.png" },
+    { id: 4, title: "Gestor de Obras", category: "SaaS Application", image: "/projects/gestor-de-obras/image1.png" }
   ];
 
   return (
-    <section className="relative z-20 min-h-screen bg-gradient-to-b from-transparent via-black/80 to-black text-white px-8 py-32 md:px-24 flex flex-col justify-center border-t border-white/5 pt-48">
-      <div className="max-w-7xl mx-auto w-full">
-        <motion.div 
-          initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          className="mb-20"
-        >
-          <h2 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 drop-shadow-lg">Selected Works</h2>
-          <p className="text-gray-300 text-xl font-light max-w-2xl leading-relaxed drop-shadow-md">
-            A collection of robust, visually captivating digital products. Crafting aesthetics that perform.
-          </p>
-        </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
-          {projects.map((project, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.6, delay: i * 0.1 }}
-              className="group relative aspect-video rounded-3xl overflow-hidden bg-white/5 border border-white/10 backdrop-blur-md p-8 md:p-12 flex flex-col justify-end transition-colors hover:bg-white/10 cursor-pointer shadow-xl hover:shadow-2xl"
+    <section className="bg-[#121212] py-40 px-8 min-h-screen text-white relative z-20">
+      <div className="max-w-7xl mx-auto">
+        <h3 className="text-sm font-medium tracking-widest text-white/40 uppercase mb-20 flex items-center gap-4">
+          <span className="w-12 h-[1px] bg-white/20"></span>
+          Selected Works
+        </h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+          {projects.map((proj) => (
+            <div 
+              key={proj.id} 
+              className="group relative h-[450px] rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl overflow-hidden transition-all duration-500 hover:border-white/30 hover:bg-white/10 flex flex-col justify-end p-10 cursor-pointer shadow-2xl"
             >
-              <div className="absolute inset-0 bg-gradient-to-t from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+              {/* Project Image Background */}
+              <Image 
+                src={proj.image} 
+                alt={proj.title} 
+                fill 
+                className="object-cover absolute inset-0 z-0 opacity-40 group-hover:opacity-60 group-hover:scale-105 transition-all duration-700" 
+              />
               
-              <div className="relative z-10 transition-transform duration-500 group-hover:-translate-y-2">
-                <p className="text-xs tracking-[0.2em] text-gray-400 uppercase mb-3 font-semibold">{project.category}</p>
-                <h3 className="text-3xl md:text-4xl font-semibold text-white tracking-tight">
-                  {project.title}
-                </h3>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent z-0 opacity-80" />
+              
+              <div className="relative z-10 flex justify-between items-end w-full">
+                <div>
+                  <p className="text-white/60 mb-3 font-mono text-sm tracking-wide">{proj.category}</p>
+                  <h4 className="text-4xl font-semibold tracking-tight transition-transform duration-500 group-hover:-translate-y-2">{proj.title}</h4>
+                </div>
+                <div className="bg-white text-black p-4 rounded-full opacity-0 translate-y-8 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500 ease-out shadow-[0_0_30px_rgba(255,255,255,0.4)]">
+                  <ArrowUpRight size={28} strokeWidth={2.5} />
+                </div>
               </div>
-            </motion.div>
+            </div>
           ))}
-        </div>
-
-        <div className="mt-32 flex justify-center pb-20">
-          <NanoBanana />
         </div>
       </div>
     </section>

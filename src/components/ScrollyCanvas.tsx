@@ -1,108 +1,130 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { useScroll, useMotionValueEvent } from "framer-motion";
+import Overlay from "./Overlay";
 
-export default function ScrollyCanvas({ children }: { children?: React.ReactNode }) {
+const FRAME_COUNT = 120; // 000 to 119
+
+export default function ScrollyCanvas() {
+  const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  
-  // Track scroll on the entire page to expand sequence into the next section
-  const { scrollYProgress } = useScroll();
 
-  const frameCount = 192; // frame_000 to frame_191
-  const images = useRef<HTMLImageElement[]>([]);
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ["start start", "end end"]
+  });
+
+  const [images, setImages] = useState<HTMLImageElement[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [progress, setProgress] = useState(0);
-  
+
+  // Preload images
   useEffect(() => {
     let loadedCount = 0;
-    // Preload sequence
-    for (let i = 0; i < frameCount; i++) {
-      const img = new Image();
-      const numStr = i.toString().padStart(3, '0');
-      img.src = `/sequence/frame_${numStr}_delay-0.041s.png`;
-      
-      img.onload = () => {
-        loadedCount++;
-        setProgress(Math.round((loadedCount / frameCount) * 100));
-        if (loadedCount === frameCount) {
-          setLoaded(true);
-        }
-      };
-      // To ensure no 0-frames are undefined if they load out of order, assign to exact index
-      images.current[i] = img;
+    const loadedImages: HTMLImageElement[] = [];
+
+    for (let i = 0; i < FRAME_COUNT; i++) {
+        const img = new Image();
+        const frameIdx = String(i).padStart(3, "0");
+        img.src = `http://localhost:3000/sequence/frame_${frameIdx}_delay-0.041s.png`;
+        img.onload = () => {
+            loadedCount++;
+            if (loadedCount === FRAME_COUNT) {
+                setImages(loadedImages);
+                setLoaded(true);
+            }
+        };
+        loadedImages.push(img);
     }
   }, []);
 
-  const drawFrame = (index: number) => {
-    if (!canvasRef.current || images.current.length === 0) return;
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const img = images.current[index];
-    if (!img) return;
-
-    // object-fit: cover equivalent logic for canvas
-    const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
-    const x = (canvas.width / 2) - (img.width / 2) * scale;
-    const y = (canvas.height / 2) - (img.height / 2) * scale;
-    
-    // Smooth rendering
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
-  };
-
-  useEffect(() => {
-    if (loaded && canvasRef.current) {
+  const drawFrame = useCallback((index: number) => {
+      if (!canvasRef.current || !images[index]) return;
       const canvas = canvasRef.current;
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      
-      // Draw first frame immediately
-      drawFrame(0);
-      
-      // Handle resizing cleanly
-      const handleResize = () => {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-        drawFrame(Math.floor(scrollYProgress.get() * (frameCount - 1)));
-      };
-      window.addEventListener("resize", handleResize);
-      return () => window.removeEventListener("resize", handleResize);
-    }
-  }, [loaded, scrollYProgress]);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
 
-  // High performance scrub taking advantage of framer motion
+      const img = images[index];
+      const canvasWidth = canvas.width;
+      const canvasHeight = canvas.height;
+
+      const imgRatio = img.width / img.height;
+      const canvasRatio = canvasWidth / canvasHeight;
+
+      let drawWidth = canvasWidth;
+      let drawHeight = canvasHeight;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      if (canvasRatio > imgRatio) {
+          // Canvas is wider than image (fit to width)
+          drawHeight = canvasWidth / imgRatio;
+          offsetY = (canvasHeight - drawHeight) / 2;
+      } else {
+          // Canvas is taller than image (fit to height)
+          drawWidth = canvasHeight * imgRatio;
+          offsetX = (canvasWidth - drawWidth) / 2;
+      }
+
+      // Smooth rendering
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      
+      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+      ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+  }, [images]);
+
+  // Handle Resize & Initial Draw
+  useEffect(() => {
+      if (!loaded || !canvasRef.current || images.length === 0) return;
+
+      const resizeCanvas = () => {
+          if (!canvasRef.current) return;
+          const parent = canvasRef.current.parentElement;
+          if (parent) {
+              const rect = parent.getBoundingClientRect();
+              const dpr = window.devicePixelRatio || 1;
+              canvasRef.current.width = rect.width * dpr;
+              canvasRef.current.height = rect.height * dpr;
+              
+              const currentIndex = Math.floor(scrollYProgress.get() * (FRAME_COUNT - 1));
+              drawFrame(Math.max(0, Math.min(currentIndex, FRAME_COUNT - 1)));
+          }
+      };
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas(); // Draw initially
+
+      return () => window.removeEventListener("resize", resizeCanvas);
+  }, [loaded, drawFrame, scrollYProgress, images.length]);
+
+  // Scrub frame on scroll
   useMotionValueEvent(scrollYProgress, "change", (latest) => {
-    if (!loaded) return;
-    const frameIndex = Math.floor(latest * (frameCount - 1));
-    requestAnimationFrame(() => drawFrame(frameIndex));
+      if (!loaded) return;
+      const frameIndex = Math.floor(latest * (FRAME_COUNT - 1));
+      drawFrame(Math.max(0, Math.min(frameIndex, FRAME_COUNT - 1)));
   });
 
   return (
-    <>
-      <div className="fixed inset-0 z-0 bg-black flex items-center justify-center pointer-events-none overflow-hidden">
-        {!loaded && (
-          <div className="absolute z-50 text-white font-mono text-sm tracking-widest flex flex-col items-center gap-4">
-            <div className="w-48 h-[1px] bg-white/20">
-              <div 
-                className="h-full bg-white transition-all duration-300"
-                style={{ width: `${progress}%` }}
+      <div ref={containerRef} className="relative h-[500vh] w-full bg-[#121212]">
+          {/* Loading state visual indicator could go here */}
+          {!loaded && (
+             <div className="fixed inset-0 flex items-center justify-center text-white/50 z-50">
+               <span className="animate-pulse tracking-widest uppercase text-sm">Loading Visuals...</span>
+             </div>
+          )}
+
+          <div className="sticky top-0 h-screen w-full overflow-hidden">
+              <canvas
+                  ref={canvasRef}
+                  className="w-full h-full block origin-top-left"
+                  style={{ transform: `scale(${1 / (typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1)})` }}
               />
-            </div>
-            <span>LOADING SEQUENCE [{progress}%]</span>
+              {/* Only show overlay if loaded */}
+              <div className={`transition-opacity duration-1000 ${loaded ? 'opacity-100' : 'opacity-0'}`}>
+                 <Overlay scrollYProgress={scrollYProgress} />
+              </div>
           </div>
-        )}
-        <canvas 
-          ref={canvasRef} 
-          className="w-full h-full block"
-          style={{ opacity: loaded ? 1 : 0, transition: 'opacity 1s ease-in-out' }}
-        />
       </div>
-      <main className="relative z-10 text-white selection:bg-white/20">
-        {loaded && children}
-      </main>
-    </>
   );
 }

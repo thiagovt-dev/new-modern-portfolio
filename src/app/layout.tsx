@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+});
 
 export const metadata: Metadata = {
-  title: "Creative Developer Portfolio",
-  description: "Scrollytelling high-performance portfolio by a Creative Developer",
+  title: "Scrollytelling Portfolio",
+  description: "A high-end personal portfolio built with Next.js and Framer Motion",
 };
 
 export default function RootLayout({
@@ -15,8 +18,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="scroll-smooth">
-      <body className={`${inter.className} antialiased bg-black text-white selection:bg-white/20 selection:text-white`}>
+    <html lang="en">
+      <body className={`${inter.variable} antialiased selection:bg-white/30 selection:text-white`}>
         {children}
       </body>
     </html>
